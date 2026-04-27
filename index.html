@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Speak & Compare Demo</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial, sans-serif;
+}
+
+body{
+background:linear-gradient(135deg,#0f172a,#1e293b);
+min-height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+padding:20px;
+color:white;
+}
+
+.container{
+width:100%;
+max-width:700px;
+background:rgba(255,255,255,0.08);
+backdrop-filter:blur(12px);
+border:1px solid rgba(255,255,255,0.15);
+border-radius:22px;
+padding:25px;
+box-shadow:0 10px 40px rgba(0,0,0,.35);
+}
+
+h1{
+text-align:center;
+font-size:30px;
+margin-bottom:20px;
+}
+
+.box{
+background:rgba(255,255,255,.06);
+padding:18px;
+border-radius:16px;
+margin-bottom:18px;
+line-height:1.8;
+font-size:20px;
+}
+
+.buttons{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:12px;
+margin-bottom:18px;
+}
+
+button{
+padding:15px;
+font-size:17px;
+font-weight:bold;
+border:none;
+border-radius:14px;
+cursor:pointer;
+transition:.25s;
+}
+
+.play{
+background:#22c55e;
+color:white;
+}
+
+.mic{
+background:#3b82f6;
+color:white;
+}
+
+button:hover{
+transform:translateY(-2px);
+opacity:.95;
+}
+
+.result{
+margin-top:10px;
+font-size:22px;
+line-height:2;
+word-wrap:break-word;
+}
+
+.correct{
+color:#22c55e;
+font-weight:bold;
+}
+
+.wrong{
+color:#ef4444;
+font-weight:bold;
+text-decoration:underline;
+}
+
+.gray{
+color:#94a3b8;
+}
+
+.score{
+margin-top:18px;
+text-align:center;
+font-size:28px;
+font-weight:bold;
+}
+
+.listened{
+margin-top:15px;
+font-size:18px;
+color:#cbd5e1;
+}
+
+.note{
+margin-top:15px;
+text-align:center;
+font-size:14px;
+color:#94a3b8;
+}
+
+@media(max-width:600px){
+.buttons{
+grid-template-columns:1fr;
+}
+h1{
+font-size:25px;
+}
+.box{
+font-size:18px;
+}
+.result{
+font-size:19px;
+}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h1>🎤 English Speaking Demo</h1>
+
+<div class="box" id="originalText">
+The sun rises in the east and sets in the west.
+</div>
+
+<div class="buttons">
+<button class="play" onclick="playAudio()">🔊 Play Audio</button>
+<button class="mic" onclick="startSpeech()">🎤 Start Speaking</button>
+</div>
+
+<div class="listened" id="spokenText">Your speech will appear here...</div>
+
+<div class="result" id="resultArea"></div>
+
+<div class="score" id="scoreArea"></div>
+
+<div class="note">
+Use Google Chrome for best results
+</div>
+
+</div>
+
+<script>
+const paragraph = "The sun rises in the east and sets in the west.";
+
+function playAudio(){
+const speech = new SpeechSynthesisUtterance(paragraph);
+speech.lang = "en-US";
+speech.rate = 0.9;
+speech.pitch = 1;
+speechSynthesis.cancel();
+speechSynthesis.speak(speech);
+}
+
+function startSpeech(){
+
+const SpeechRecognition =
+window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if(!SpeechRecognition){
+alert("Speech recognition not supported in this browser. Use Chrome.");
+return;
+}
+
+const recognition = new SpeechRecognition();
+
+recognition.lang = "en-US";
+recognition.interimResults = false;
+recognition.maxAlternatives = 1;
+
+document.getElementById("spokenText").innerHTML = "🎧 Listening... Speak now";
+
+recognition.start();
+
+recognition.onresult = function(event){
+
+const spoken = event.results[0][0].transcript;
+document.getElementById("spokenText").innerHTML =
+"🗣 You Said: " + spoken;
+
+compareWords(paragraph, spoken);
+};
+
+recognition.onerror = function(){
+document.getElementById("spokenText").innerHTML =
+"❌ Mic error or permission denied";
+};
+
+}
+
+function cleanText(text){
+return text
+.toLowerCase()
+.replace(/[.,!?]/g,"")
+.trim()
+.split(/\s+/);
+}
+
+function compareWords(original, spoken){
+
+const originalWords = cleanText(original);
+const spokenWords = cleanText(spoken);
+
+let html = "";
+let correct = 0;
+
+for(let i=0; i<originalWords.length; i++){
+
+if(spokenWords[i] === originalWords[i]){
+html += `<span class="correct">${originalWords[i]}</span> `;
+correct++;
+}else{
+html += `<span class="wrong">${originalWords[i]}</span> `;
+}
+}
+
+const score = Math.round((correct / originalWords.length) * 100);
+
+document.getElementById("resultArea").innerHTML = html;
+document.getElementById("scoreArea").innerHTML =
+"Accuracy: " + score + "%";
+}
+</script>
+
+</body>
+</html>
