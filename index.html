@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Speak & Compare Demo</title>
+<title>Speaking Practice Demo</title>
 
 <style>
 *{
@@ -25,117 +25,127 @@ color:white;
 
 .container{
 width:100%;
-max-width:700px;
-background:rgba(255,255,255,0.08);
-backdrop-filter:blur(12px);
-border:1px solid rgba(255,255,255,0.15);
+max-width:760px;
+background:rgba(255,255,255,.08);
+border:1px solid rgba(255,255,255,.12);
+backdrop-filter:blur(14px);
 border-radius:22px;
-padding:25px;
-box-shadow:0 10px 40px rgba(0,0,0,.35);
+padding:24px;
+box-shadow:0 15px 40px rgba(0,0,0,.35);
 }
 
 h1{
 text-align:center;
-font-size:30px;
 margin-bottom:20px;
+font-size:30px;
 }
 
 .box{
-background:rgba(255,255,255,.06);
+background:rgba(255,255,255,.05);
 padding:18px;
-border-radius:16px;
-margin-bottom:18px;
+border-radius:14px;
+font-size:22px;
 line-height:1.8;
-font-size:20px;
+margin-bottom:18px;
 }
 
 .buttons{
 display:grid;
-grid-template-columns:1fr 1fr;
+grid-template-columns:1fr 1fr 1fr;
 gap:12px;
 margin-bottom:18px;
 }
 
 button{
 padding:15px;
-font-size:17px;
+font-size:16px;
 font-weight:bold;
 border:none;
-border-radius:14px;
+border-radius:12px;
 cursor:pointer;
 transition:.25s;
 }
 
-.play{
-background:#22c55e;
-color:white;
-}
-
-.mic{
-background:#3b82f6;
-color:white;
-}
-
 button:hover{
 transform:translateY(-2px);
-opacity:.95;
+}
+
+.play{background:#22c55e;color:white;}
+.mic{background:#3b82f6;color:white;}
+.complete{background:#f59e0b;color:white;}
+
+.listen{
+font-size:18px;
+margin-bottom:18px;
+color:#cbd5e1;
+}
+
+.loader{
+display:none;
+text-align:center;
+padding:18px;
+font-size:20px;
+}
+
+.spin{
+width:40px;
+height:40px;
+border:4px solid rgba(255,255,255,.2);
+border-top:4px solid white;
+border-radius:50%;
+margin:auto;
+animation:spin 1s linear infinite;
+margin-bottom:10px;
+}
+
+@keyframes spin{
+100%{transform:rotate(360deg);}
 }
 
 .result{
-margin-top:10px;
 font-size:22px;
 line-height:2;
 word-wrap:break-word;
+margin-top:10px;
 }
 
-.correct{
+.green{
 color:#22c55e;
 font-weight:bold;
 }
 
-.wrong{
+.yellow{
+color:#facc15;
+font-weight:bold;
+}
+
+.red{
 color:#ef4444;
 font-weight:bold;
 text-decoration:underline;
 }
 
-.gray{
-color:#94a3b8;
-}
-
 .score{
-margin-top:18px;
 text-align:center;
 font-size:28px;
 font-weight:bold;
+margin-top:18px;
 }
 
-.listened{
-margin-top:15px;
-font-size:18px;
+.legend{
+margin-top:18px;
+font-size:15px;
 color:#cbd5e1;
+line-height:1.8;
 }
 
-.note{
-margin-top:15px;
-text-align:center;
-font-size:14px;
-color:#94a3b8;
-}
-
-@media(max-width:600px){
+@media(max-width:700px){
 .buttons{
 grid-template-columns:1fr;
 }
-h1{
-font-size:25px;
-}
-.box{
-font-size:18px;
-}
-.result{
-font-size:19px;
-}
+.box{font-size:19px;}
+.result{font-size:19px;}
+h1{font-size:26px;}
 }
 </style>
 </head>
@@ -143,37 +153,45 @@ font-size:19px;
 <body>
 
 <div class="container">
-<h1>🎤 English Speaking Demo</h1>
 
-<div class="box" id="originalText">
+<h1>🎤 Speaking Accuracy Checker</h1>
+
+<div class="box" id="textBox">
 The sun rises in the east and sets in the west.
 </div>
 
 <div class="buttons">
-<button class="play" onclick="playAudio()">🔊 Play Audio</button>
-<button class="mic" onclick="startSpeech()">🎤 Start Speaking</button>
+<button class="play" onclick="playAudio()">🔊 Play</button>
+<button class="mic" onclick="startSpeech()">🎤 Speak</button>
+<button class="complete" onclick="completeCheck()">✅ Complete</button>
 </div>
 
-<div class="listened" id="spokenText">Your speech will appear here...</div>
+<div class="listen" id="spokenText">Your speech will appear here...</div>
 
-<div class="result" id="resultArea"></div>
+<div class="loader" id="loader">
+<div class="spin"></div>
+Checking pronunciation...
+</div>
 
-<div class="score" id="scoreArea"></div>
+<div class="result" id="result"></div>
+<div class="score" id="score"></div>
 
-<div class="note">
-Use Google Chrome for best results
+<div class="legend">
+🟢 Correct word<br>
+🟡 Similar / close word<br>
+🔴 Wrong / missed word
 </div>
 
 </div>
 
 <script>
-const paragraph = "The sun rises in the east and sets in the west.";
+const originalText = "The sun rises in the east and sets in the west.";
+let userSpeech = "";
 
 function playAudio(){
-const speech = new SpeechSynthesisUtterance(paragraph);
+let speech = new SpeechSynthesisUtterance(originalText);
 speech.lang = "en-US";
 speech.rate = 0.9;
-speech.pitch = 1;
 speechSynthesis.cancel();
 speechSynthesis.speak(speech);
 }
@@ -184,67 +202,97 @@ const SpeechRecognition =
 window.SpeechRecognition || window.webkitSpeechRecognition;
 
 if(!SpeechRecognition){
-alert("Speech recognition not supported in this browser. Use Chrome.");
+alert("Use Chrome browser.");
 return;
 }
 
 const recognition = new SpeechRecognition();
-
 recognition.lang = "en-US";
 recognition.interimResults = false;
-recognition.maxAlternatives = 1;
 
-document.getElementById("spokenText").innerHTML = "🎧 Listening... Speak now";
+document.getElementById("spokenText").innerHTML = "🎧 Listening...";
 
 recognition.start();
 
 recognition.onresult = function(event){
-
-const spoken = event.results[0][0].transcript;
+userSpeech = event.results[0][0].transcript;
 document.getElementById("spokenText").innerHTML =
-"🗣 You Said: " + spoken;
-
-compareWords(paragraph, spoken);
+"🗣 You Said: " + userSpeech;
 };
 
 recognition.onerror = function(){
 document.getElementById("spokenText").innerHTML =
-"❌ Mic error or permission denied";
-};
+"❌ Microphone error";
+}
+}
+
+function completeCheck(){
+
+if(userSpeech.trim() == ""){
+alert("Please speak first.");
+return;
+}
+
+document.getElementById("loader").style.display = "block";
+document.getElementById("result").innerHTML = "";
+document.getElementById("score").innerHTML = "";
+
+setTimeout(() => {
+document.getElementById("loader").style.display = "none";
+compareWords();
+}, 2200);
 
 }
 
 function cleanText(text){
-return text
-.toLowerCase()
+return text.toLowerCase()
 .replace(/[.,!?]/g,"")
 .trim()
 .split(/\s+/);
 }
 
-function compareWords(original, spoken){
+function compareWords(){
 
-const originalWords = cleanText(original);
-const spokenWords = cleanText(spoken);
+const original = cleanText(originalText);
+const spoken = cleanText(userSpeech);
 
 let html = "";
-let correct = 0;
+let points = 0;
 
-for(let i=0; i<originalWords.length; i++){
+for(let i=0;i<original.length;i++){
 
-if(spokenWords[i] === originalWords[i]){
-html += `<span class="correct">${originalWords[i]}</span> `;
-correct++;
-}else{
-html += `<span class="wrong">${originalWords[i]}</span> `;
+let o = original[i];
+let s = spoken[i] || "";
+
+if(s === o){
+html += `<span class="green">${o}</span> `;
+points += 1;
+}
+else if(isClose(o,s)){
+html += `<span class="yellow">${o}</span> `;
+points += 0.5;
+}
+else{
+html += `<span class="red">${o}</span> `;
 }
 }
 
-const score = Math.round((correct / originalWords.length) * 100);
+let score = Math.round((points / original.length) * 100);
 
-document.getElementById("resultArea").innerHTML = html;
-document.getElementById("scoreArea").innerHTML =
+document.getElementById("result").innerHTML = html;
+document.getElementById("score").innerHTML =
 "Accuracy: " + score + "%";
+}
+
+function isClose(a,b){
+
+if(!b) return false;
+
+if(a[0] === b[0]) return true;
+
+if(Math.abs(a.length - b.length) <= 1) return true;
+
+return false;
 }
 </script>
 
